@@ -18,9 +18,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - run: npm install
-
-      - run: npx cap sync android
+      - name: Siapkan Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          mkdir -p www
+          cp *.html *.css *.js www/ 2>/dev/null || true
+          [ -f www/indeks.html ] && mv www/indeks.html www/index.html || true
+          [ -f www/gaya.css ] && mv www/gaya.css www/style.css || true
+          npx cap init "MPL ID Manager" com.mpl.idmanager --web-dir=www
+          npx cap add android
+          npx cap sync android
 
       - name: Build APK
         working-directory: android
