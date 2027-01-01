@@ -9,6 +9,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Bongkar Zip Game
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do
+            echo "Membongkar $z"
+            unzip -o "$z" -d _game
+          done
+          # kalau isi zip-nya masih dibungkus satu folder, keluarkan isinya
+          if [ ! -f _game/index.html ] && [ ! -f _game/indeks.html ]; then
+            inner=$(find _game -maxdepth 2 -name "index.html" -o -maxdepth 2 -name "indeks.html" | head -1)
+            if [ -n "$inner" ]; then
+              cp -r "$(dirname "$inner")"/. _game/
+            fi
+          fi
+          cp -r _game/. . 2>/dev/null || true
+          rm -rf _game
+          ls -la
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
