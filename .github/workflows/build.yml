@@ -16,7 +16,6 @@ jobs:
             echo "Membongkar $z"
             unzip -o "$z" -d _game
           done
-          # kalau isi zip-nya masih dibungkus satu folder, keluarkan isinya
           if [ ! -f _game/index.html ] && [ ! -f _game/indeks.html ]; then
             inner=$(find _game -maxdepth 2 -name "index.html" -o -maxdepth 2 -name "indeks.html" | head -1)
             if [ -n "$inner" ]; then
@@ -105,16 +104,13 @@ jobs:
           import re
           f = 'android/app/src/main/AndroidManifest.xml'
           s = open(f).read()
-          # kunci activity utama jadi landscape
           s = re.sub(r'(<activity[^>]*android:name="\.MainActivity"[^>]*?)(/?>)',
                      r'\1 android:screenOrientation="sensorLandscape"\2', s, count=1)
-          # cegah activity restart pas layar diputar / ukuran berubah
           if 'android:configChanges' not in s:
               s = s.replace('android:screenOrientation="sensorLandscape"',
                             'android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"')
           open(f, 'w').write(s)
           print('Landscape OK')
-          print([l.strip() for l in s.splitlines() if 'screenOrientation' in l])
           PY
 
       - name: Atur Versi
@@ -122,6 +118,33 @@ jobs:
           sed -i 's/versionCode .*/versionCode 348/' android/app/build.gradle
           sed -i 's/versionName .*/versionName "3.4.8"/' android/app/build.gradle
           grep -n version android/app/build.gradle
+
+      - name: Siapkan Keystore Tetap
+        run: |
+          if [ ! -f mpl.keystore ]; then
+            keytool -genkeypair -v -keystore mpl.keystore -alias mpl -keyalg RSA -keysize 2048 -validity 10000 -storepass mpl123456 -keypass mpl123456 -dname "CN=MPL ID Manager, O=MPL, C=ID"
+            echo "KEYSTORE BARU DIBIKIN, WAJIB DIDOWNLOAD TERUS DIUPLOAD KE REPO"
+          else
+            echo "PAKE KEYSTORE LAMA DARI REPO, AMAN"
+          fi
+          python3 << 'PY'
+          f = 'android/app/build.gradle'
+          s = open(f).read()
+          sign = '''
+              signingConfigs {
+                  debug {
+                      storeFile file("$rootDir/../mpl.keystore")
+                      storePassword "mpl123456"
+                      keyAlias "mpl"
+                      keyPassword "mpl123456"
+                  }
+              }
+          '''
+          if 'mpl.keystore' not in s:
+              s = s.replace('buildTypes {', sign + '    buildTypes {', 1)
+          open(f, 'w').write(s)
+          print('Keystore nempel OK')
+          PY
 
       - name: Build APK
         working-directory: android
@@ -136,3 +159,8 @@ jobs:
         with:
           name: MPL ID Manager
           path: MPL ID Manager.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Keystore
+          path: mpl.keystore
