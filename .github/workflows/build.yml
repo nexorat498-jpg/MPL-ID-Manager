@@ -117,6 +117,12 @@ jobs:
           print([l.strip() for l in s.splitlines() if 'screenOrientation' in l])
           PY
 
+      - name: Atur Versi
+        run: |
+          sed -i 's/versionCode .*/versionCode 348/' android/app/build.gradle
+          sed -i 's/versionName .*/versionName "3.4.8"/' android/app/build.gradle
+          grep -n version android/app/build.gradle
+
       - name: Build APK
         working-directory: android
         run: |
